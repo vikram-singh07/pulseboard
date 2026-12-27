@@ -1,0 +1,38 @@
+# Pulseboard: Shopify app configuration.
+# client_id is filled in by `npm run config:link` when you link this project
+# to your own app in the Shopify Partner Dashboard / Dev Dashboard.
+client_id = ""
+name = "Pulseboard"
+
+[access_scopes]
+# Read-only: the dashboard never changes store data.
+# Add read_all_orders (needs approval) for history beyond 60 days, and
+# read_reports (+ Level 2 protected customer data) for ShopifyQL sessions.
+scopes = "read_orders,read_products"
+
+[webhooks]
+api_version = "2026-10"
+
+  # Handled by: /app/routes/webhooks.app.uninstalled.tsx
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  # Handled by: /app/routes/webhooks.app.scopes_update.tsx
+  [[webhooks.subscriptions]]
+  topics = [ "app/scopes_update" ]
+  uri = "/webhooks/app/scopes_update"
+
+  # Mandatory compliance topics, required before App Store submission.
+  # See: https://shopify.dev/docs/apps/build/privacy-law-compliance
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/customers/data_request"
+  # compliance_topics = ["customers/data_request"]
+
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/customers/redact"
+  # compliance_topics = ["customers/redact"]
+
+  # [[webhooks.subscriptions]]
+  # uri = "/webhooks/shop/redact"
+  # compliance_topics = ["shop/redact"]

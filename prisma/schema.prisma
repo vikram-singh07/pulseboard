@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+/// One saved Overview layout per shop (chosen widgets + per-breakpoint grid).
+model DashboardLayout {
+  shop      String   @id
+  data      String
+  updatedAt DateTime @updatedAt
+}
+
+/// A sign-in to an outside provider (Google covers GA4 + Google Ads; Meta covers Meta Ads).
+/// Shopify needs no row here: the app install's offline session is its connection.
+model Connection {
+  id                    String             @id @default(cuid())
+  shop                  String
+  provider              String // "google" | "meta"
+  status                String             @default("active") // active | needs_reconnect | error
+  encryptedAccessToken  String
+  encryptedRefreshToken String?
+  tokenExpiresAt        DateTime?
+  scopes                String             @default("")
+  connectedBy           String? // name/email shown on the card
+  lastError             String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  accounts              ConnectedAccount[]
+
+  @@unique([shop, provider])
+}
+
+/// One property or ad account whose numbers we sync.
+model ConnectedAccount {
+  id           String        @id @default(cuid())
+  shop         String
+  source       String // "shopify" | "ga4" | "google_ads" | "meta"
+  externalId   String // shop domain, "properties/123", Ads customer ID, "act_123"
+  name         String
+  currency     String?
+  timeZone     String?
+  enabled      Boolean       @default(true)
+  connectionId String?
+  connection   Connection?   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  metrics      DailyMetric[]
+  syncRuns     SyncRun[]
+
+  @@unique([shop, source, externalId])
+}
+
+/// The normalized numbers the dashboard reads. One row per account, day, metric and dimension.
+model DailyMetric {
+  id        String           @id @default(cuid())
+  shop      String
+  source    String
+  accountId String
+  account   ConnectedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  date      String // YYYY-MM-DD in the account's time zone
+  metric    String
+  dim       String           @default("") // "" = total; else channel or product
+  value     Float
+
+  @@unique([accountId, date, metric, dim])
+  @@index([shop, source, date])
+}
+
+/// History of syncs: drives "last synced", errors and sync health.
+model SyncRun {
+  id          String           @id @default(cuid())
+  accountId   String
+  account     ConnectedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rangeStart  String
+  rangeEnd    String
+  status      String           @default("running") // running | success | error
+  rowsWritten Int              @default(0)
+  error       String?
+  startedAt   DateTime         @default(now())
+  finishedAt  DateTime?
+
+  @@index([accountId, startedAt])
+}
+
+/// Single-use OAuth `state` values, so a callback can only finish a sign-in we started.
+model OAuthState {
+  nonce     String   @id
+  shop      String
+  provider  String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
