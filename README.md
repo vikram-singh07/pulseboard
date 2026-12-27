@@ -101,7 +101,7 @@ Database (Prisma): `Connection` (encrypted tokens), `ConnectedAccount`, `DailyMe
 ## Tests
 
 ```bash
-npm test     # 26 tests: encryption, all four parsers, metric formulas, layouts, database read path
+npm test     # 27 tests: encryption, all four parsers, metric formulas, layouts, database read path
 ```
 
 ## Next steps

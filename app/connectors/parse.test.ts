@@ -62,6 +62,27 @@ describe("aggregateShopifyOrders", () => {
     expect(value(withTests, "2026-12-01", "revenue")).toBe(200);
   });
 
+  it("keeps the full product name when it contains |", () => {
+    const item = (title: string) => ({
+      title,
+      currentQuantity: 1,
+      discountedTotalSet: { shopMoney: { amount: "500" } },
+    });
+    const rows = aggregateShopifyOrders(
+      [
+        order({
+          createdAt: "2026-12-01T05:00:00Z",
+          amount: "1000",
+          lineItems: { nodes: [item("Kurta | Blue"), item("Kurta | Red")] },
+        }),
+      ],
+      "UTC",
+      range,
+    );
+    expect(value(rows, "2026-12-01", "product_revenue", "Kurta | Blue")).toBe(500);
+    expect(value(rows, "2026-12-01", "product_revenue", "Kurta | Red")).toBe(500);
+  });
+
   it("ignores fully refunded line items", () => {
     const rows = aggregateShopifyOrders(
       [

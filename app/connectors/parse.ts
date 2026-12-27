@@ -72,7 +72,8 @@ export function aggregateShopifyOrders(
   }
 
   return [...totals.entries()].map(([key, value]) => {
-    const [date, metric, dim] = key.split("|");
+    const [date, metric, ...rest] = key.split("|");
+    const dim = rest.join("|"); // product names can contain "|"
     return {
       date,
       source: "shopify",
